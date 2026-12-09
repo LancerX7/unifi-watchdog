@@ -18,8 +18,8 @@ It also keeps an eye on itself, your UniFi console and anything else you add (a 
 Pi-hole, a web page), and alerts you when they go down and come back.
 
 <p align="center"><img src="docs/dashboard.png" alt="The WatchDog dashboard: a happy cartoon dog saying All quiet, good dog, above cards of green checks and an armed tripwire" width="640"></p>
-<p align="center"><sub>The author's own WatchDog on a Cloud Key Gen1 (a customised home version that also
-watches Proxmox and Pi-hole). Yours shows the box itself, UniFi, your "Things to watch" and the tripwire.</sub></p>
+<p align="center"><sub>The author's own WatchDog on a Cloud Key Gen1, watching Proxmox, two Pi-holes and two
+UniFi sites. Yours shows whatever you add in Setup.</sub></p>
 
 ## What you get
 
@@ -33,7 +33,14 @@ watches Proxmox and Pi-hole). Yours shows the box itself, UniFi, your "Things to
 - **Alerts to Teams, Discord and Telegram**, any combination. Alerts queue and retry if
   the internet is down.
 - **Maintenance mode** (mute the down alerts for a while; the tripwire stays armed).
-- **Things to watch**: up/down checks for web pages, ports and DNS servers.
+- **Things to watch**: up/down checks for web pages, ports and DNS servers, plus full
+  integrations:
+  - **Proxmox VE**: the node and every VM and container, with alerts when one stops
+    (read-only API token)
+  - **Pi-hole v6**: answering, blocking on, today's stats
+  - **Unraid** *(beta)*: array, disk health and temperatures, parity, Docker containers
+    and VMs (read-only API key). Built from Unraid's official API docs but not yet tested
+    on a real server: [tell us how it goes](https://github.com/LancerX7/unifi-watchdog/issues)!
 - **SSH key list** in Setup, with a step-by-step guide for adding PCs.
 - **📄 Download .md**: one click gives you a file describing your box (no secrets) to hand
   to Claude when you want changes.
@@ -69,6 +76,7 @@ check the result. You'll set the dashboard password yourself.
 
 - [Cloud Key Gen1 install guide](cloudkey-gen1/INSTALL.md)
 - [USG 3P install guide](usg/INSTALL.md)
+- Extra, advanced and unsupported: [Pi-hole on the Cloud Key too](cloudkey-gen1/PIHOLE.md)
 
 Prebuilt programs are on the [Releases](https://github.com/LancerX7/unifi-watchdog/releases)
 page. To build it yourself: Go 1.27+, then `./build.sh` (or `build.ps1` on Windows).

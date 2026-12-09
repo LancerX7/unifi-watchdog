@@ -179,3 +179,12 @@ h4.sub{margin:0;padding:10px 16px 0;font-size:12px;text-transform:uppercase;lett
 .monrow button{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:6px 10px;cursor:pointer;color:var(--muted)}
 .monrow select{font:inherit;padding:7px 8px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink)}
 @media (max-width:640px){.monrow{grid-template-columns:1fr 1fr}.monrow .mtarget{grid-column:1/-1}}
+.monrow{border-bottom:1px solid var(--line);padding-bottom:10px}
+.monrow .mextra{grid-column:1/-1;display:none;gap:8px;grid-template-columns:minmax(200px,1fr) minmax(200px,1fr);align-items:end}
+.monrow[data-type=proxmox] .mextra,.monrow[data-type=pihole] .mextra,.monrow[data-type=unraid] .mextra{display:grid}
+.monrow[data-type=pihole] .mignore{display:none}
+.monrow .mextra label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted)}
+.monrow .mextra label.switch{flex-direction:row;align-items:center}
+.monrow .mhelp{grid-column:1/-1;margin:0}
+.monrow .mhelp{color:var(--muted);font-size:12px;line-height:1.5}
+.monrow .mhelp code{font:11.5px ui-monospace,SFMono-Regular,Consolas,monospace}

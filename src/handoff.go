@@ -127,7 +127,14 @@ func buildHandoff(cfg *Config, trip *Tripwire, store *Store) string {
 	set := map[bool]string{true: "set (not shown)", false: "not set"}
 	fmt.Fprintf(&b, "- Alerts: Teams %s · Discord %s · Telegram %s\n", set[cfg.TeamsWebhook != ""], set[cfg.DiscordWebhook != ""], set[cfg.Telegram.Token != ""])
 	for _, m := range cfg.Monitors {
-		fmt.Fprintf(&b, "- Watching: \"%s\" %s %s\n", m.Name, m.Type, m.Target)
+		extra := ""
+		if m.needsSecret() || m.Type == "pihole" {
+			extra = " · key/password " + set[m.Secret != ""]
+		}
+		if m.Ignore != "" {
+			extra += " · ignoring " + m.Ignore
+		}
+		fmt.Fprintf(&b, "- Watching: \"%s\" %s %s%s\n", m.Name, m.Type, m.Target, extra)
 	}
 	if len(cfg.Unifi) == 0 {
 		b.WriteString("- UniFi: NOT set up\n")

@@ -75,7 +75,14 @@ version shown on the page comes from `-ldflags "-X main.version=vX.Y.Z"`.
   across sites; never guesses). Quarantine = `cmd/stamgr block-sta` at every watched site.
 - `alerts.go`: Teams (Adaptive Card), Discord (embed), Telegram (Bot API, HTML). One queue
   per destination with retry and rate-limit handling.
-- `monitors.go`: "Things to watch" (web page, port, DNS).
+- `monitors.go`: "Things to watch" (web page, port, DNS) and the shared monitor plumbing.
+  Monitor secrets (tokens, keys, passwords) are never sent to the browser; a blank box on
+  save keeps the saved one (matched by type + address).
+- `integrations.go`: Proxmox (API token, `cluster/resources`), Pi-hole v6 (`/api/auth`
+  session reused, `/api/stats/summary`, `/api/dns/blocking`), Unraid **beta** (GraphQL
+  `/graphql`, `x-api-key`, VIEWER role). The Unraid code is written from the published
+  schema and covered by fake-server tests only: if a user has an Unraid box, real-world
+  results are very welcome.
 - `platform.go`: Cloud Key vs USG differences (model, network interface, SSH key file, hostname/timezone).
 - `handoff.go` + `handoff.md`: the **📄 Download .md** file (live state, no secrets).
 - `web/`: dashboard, setup and login pages, embedded into the binary.
@@ -87,6 +94,14 @@ The program exits on purpose after Setup is saved, and the service manager resta
 
 When editing Go in Git Bash, don't pipe Python or sed scripts containing `\n` through a
 heredoc: they turn into real newlines inside Go strings. Use real file edits.
+
+## Pi-hole
+
+Don't add a "install Pi-hole" feature: it's fragile on the Cloud Key (Debian 8, kernel
+3.10) and impossible on the USG (no Pi-hole build for its CPU). The supported route is the
+Pi-hole monitor type. [cloudkey-gen1/PIHOLE.md](cloudkey-gen1/PIHOLE.md) documents the manual,
+unsupported way. Only follow it if the user asks, and warn them about step 7 (re-run
+`setcap` after every Pi-hole update).
 
 ## Updating someone's box
 

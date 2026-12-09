@@ -556,14 +556,16 @@ func runChecks(cfg *Config, n *Notifier) []Result {
 	out = append(out, dc)
 
 	if len(cfg.Monitors) > 0 {
-		res := make([]Result, len(cfg.Monitors))
+		res := make([][]Result, len(cfg.Monitors))
 		var wg sync.WaitGroup
 		for i, m := range cfg.Monitors {
 			wg.Add(1)
 			go func() { defer wg.Done(); res[i] = checkMonitor(ctx, m) }()
 		}
 		wg.Wait()
-		out = append(out, res...)
+		for _, rs := range res {
+			out = append(out, rs...)
+		}
 	}
 
 	if len(cfg.Unifi) == 0 {
@@ -911,7 +913,7 @@ type settingsView struct {
 	Teams    map[string]any  `json:"teams"`
 	Discord  map[string]any  `json:"discord"`
 	Telegram map[string]any  `json:"telegram"`
-	Monitors []Monitor       `json:"monitors"`
+	Monitors []map[string]any `json:"monitors"`
 	Platform map[string]any  `json:"platform"`
 	Unifi    map[string]any  `json:"unifi"`
 	Tripwire map[string]any  `json:"tripwire"`
@@ -948,9 +950,11 @@ func viewSettings(c *Config) settingsView {
 	v.Teams = map[string]any{"set": c.TeamsWebhook != "", "hint": hint(c.TeamsWebhook)}
 	v.Discord = map[string]any{"set": c.DiscordWebhook != "", "hint": hint(c.DiscordWebhook)}
 	v.Telegram = map[string]any{"set": c.Telegram.Token != "", "hint": hint(c.Telegram.Token), "chat_id": c.Telegram.ChatID}
-	v.Monitors = c.Monitors
-	if v.Monitors == nil {
-		v.Monitors = []Monitor{}
+	// secrets never go to the browser: only whether one is saved
+	v.Monitors = []map[string]any{}
+	for _, m := range c.Monitors {
+		v.Monitors = append(v.Monitors, map[string]any{"name": m.Name, "type": m.Type, "target": m.Target,
+			"ignore": m.Ignore, "secret_set": m.Secret != "", "secret_hint": hint(m.Secret)})
 	}
 	v.Platform = map[string]any{"model": deviceModel(), "openwrt": isOpenWrt(), "version": version}
 	if len(c.Unifi) > 0 {
@@ -1076,9 +1080,24 @@ func buildConfig(old Config, in settingsIn) (Config, error) {
 		if strings.TrimSpace(m.Target) == "" && strings.TrimSpace(m.Name) == "" {
 			continue
 		}
+		remove := strings.TrimSpace(m.Secret) == "-"
+		if remove {
+			m.Secret = ""
+		}
 		vm, err := validateMonitor(m)
 		if err != nil {
 			return c, fmt.Errorf("Things to watch: %v", err)
+		}
+		// a blank secret box keeps the saved one (matched by type + address)
+		if vm.Secret == "" && !remove {
+			for _, om := range old.Monitors {
+				if om.Type == vm.Type && om.Target == vm.Target {
+					vm.Secret = om.Secret
+				}
+			}
+		}
+		if vm.needsSecret() && vm.Secret == "" {
+			return c, fmt.Errorf("Things to watch: %q needs its %s", vm.Name, map[string]string{"proxmox": "API token", "unraid": "API key"}[vm.Type])
 		}
 		c.Monitors = append(c.Monitors, vm)
 	}

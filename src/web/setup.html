@@ -105,10 +105,10 @@
 
     <section class="card full">
       <h3>Things to watch<span class="count" id="mstate"></span></h3>
-      <div class="note">Optional. Anything else you'd like a bark about when it goes down: a server, a NAS, a Pi-hole, a website. Checked every 30 seconds; an alert after two misses in a row.</div>
+      <div class="note">Optional. Anything else you'd like a bark about when it goes down: a server, a NAS, a website, or the full picture from <b>Proxmox</b>, <b>Pi-hole</b> or <b>Unraid</b>. Checked every 30 seconds; an alert after two misses in a row. Keys and passwords stay on this box and are never shown again.</div>
       <div class="mons" id="mons"></div>
       <div class="field"><span></span><div class="inline"><button class="btn" id="addmon">+ Add something to watch</button></div>
-        <div class="help"><b>Web page</b>: a URL that should load (<code>https://192.168.1.20/</code>). <b>Port</b>: host:port that should answer (<code>192.168.1.10:445</code> for a file share). <b>DNS server</b>: its IP, optionally followed by a name it must resolve (<code>192.168.1.8 nas.home</code>).</div></div>
+        <div class="help">Pick a type and the row tells you what to put in.</div></div>
     </section>
 
     <section class="card full">
@@ -365,23 +365,52 @@ $("#s_keys").addEventListener("input", e => {
 });
 
 // ---- things to watch ----
-const MON_TYPES = {http: "Web page", tcp: "Port", dns: "DNS server"};
-const MON_HINT = {http: "https://192.168.1.20/", tcp: "192.168.1.10:445", dns: "192.168.1.8"};
-const monRow = m => `<div class="monrow">
+const MON_TYPES = {http: "Web page", tcp: "Port", dns: "DNS server", proxmox: "Proxmox", pihole: "Pi-hole", unraid: "Unraid (beta)"};
+const MON_HINT = {http: "https://192.168.1.20/", tcp: "192.168.1.10:445", dns: "192.168.1.8", proxmox: "https://192.168.1.10:8006", pihole: "192.168.1.8", unraid: "http://192.168.1.30"};
+const MON_SECRET = {proxmox: "API token", pihole: "Password (optional)", unraid: "API key"};
+const MON_SECRET_PH = {proxmox: "watchdog@pve!monitor=xxxxxxxx-xxxx-…", pihole: "Pi-hole password or app password", unraid: "Paste the API key"};
+const MON_IGNORE = {proxmox: "VM IDs or names that are often off, e.g. 105, test-vm", unraid: "Containers or VMs that are often off, e.g. handbrake, win11"};
+const MON_HELP = {
+  http: "A web page that should load. Anything below HTTP 400 counts as up.",
+  tcp: "<code>host:port</code> that should answer, e.g. <code>192.168.1.10:445</code> for a Windows/Samba file share or <code>:22</code> for SSH.",
+  dns: "A DNS server's IP. Add a name after it (<code>192.168.1.8 nas.home</code>) to check it resolves that name.",
+  proxmox: "Shows the node(s) and every VM and container, and alerts when one stops. Read-only token: in Proxmox, <b>Datacenter → Permissions → Users → Add</b> a user <code>watchdog</code> (realm <b>Proxmox VE</b>), then <b>API Tokens → Add</b> (user <code>watchdog@pve</code>, ID <code>monitor</code>, <b>untick Privilege Separation</b>), copy the secret, then <b>Permissions → Add → User Permission</b>: path <code>/</code>, user <code>watchdog@pve</code>, role <b>PVEAuditor</b>. Paste here as <code>watchdog@pve!monitor=</code> followed by the secret.",
+  pihole: "Pi-hole v6. Checks it answers, that blocking is on, and today's stats. If the Pi-hole has a password, stats need it: best is an <b>app password</b> (Pi-hole → <b>Settings → Web interface / API</b>, switch to Expert, <b>Configure app password</b>). Older Pi-holes still get the DNS and blocking checks.",
+  unraid: "<b>Beta</b>: built from Unraid's official API docs but not yet tested on a real server, so please report how it goes on GitHub. Shows the array, disk health and temperatures, parity, Docker containers set to autostart, and VMs. Needs Unraid <b>7.2+</b> (or the Unraid Connect plugin on older versions). Key: <b>Settings → Management Access → API Keys → Create</b>, role <b>VIEWER</b> (read-only)."
+};
+const monRow = m => {
+  const t = m.type || "http";
+  return `<div class="monrow" data-type="${esc(t)}">
     <input type="text" class="mname" value="${esc(m.name || "")}" maxlength="40" placeholder="Name, e.g. NAS" aria-label="Name">
-    <select class="mtype" aria-label="Type">${Object.entries(MON_TYPES).map(([k, v]) => `<option value="${k}" ${(m.type || "http") === k ? "selected" : ""}>${v}</option>`).join("")}</select>
-    <input type="text" class="mtarget" value="${esc(m.target || "")}" placeholder="${MON_HINT[m.type || "http"]}" spellcheck="false" aria-label="Address">
+    <select class="mtype" aria-label="Type">${Object.entries(MON_TYPES).map(([k, v]) => `<option value="${k}" ${t === k ? "selected" : ""}>${v}</option>`).join("")}</select>
+    <input type="text" class="mtarget" value="${esc(m.target || "")}" placeholder="${MON_HINT[t]}" spellcheck="false" aria-label="Address">
     <button title="Remove" aria-label="Remove">✕</button>
+    <div class="mextra">
+      <label class="msecret"><span>${MON_SECRET[t] || ""}</span><input type="password" class="msec" autocomplete="off" spellcheck="false" placeholder="${m.secret_set ? esc(m.secret_hint) + " (leave blank to keep)" : (MON_SECRET_PH[t] || "")}"></label>
+      ${m.secret_set && t === "pihole" ? `<label class="switch mrm"><input type="checkbox" class="msecrm"> Forget password</label>` : ""}
+      <label class="mignore"><span>Ignore</span><input type="text" class="mign" value="${esc(m.ignore || "")}" placeholder="${MON_IGNORE[t] || ""}" spellcheck="false"></label>
+    </div>
+    <div class="mhelp help">${MON_HELP[t]}</div>
   </div>`;
+};
 function renderMons(list){ $("#mons").innerHTML = list.map(monRow).join(""); countMons(); }
 function countMons(){ const n = document.querySelectorAll("#mons .monrow").length; $("#mstate").textContent = n ? n + " watched" : "none"; }
 function readMons(){
-  return [...document.querySelectorAll("#mons .monrow")].map(r => ({name: r.querySelector(".mname").value.trim(), type: r.querySelector(".mtype").value, target: r.querySelector(".mtarget").value.trim()}))
-    .filter(m => m.name || m.target);
+  return [...document.querySelectorAll("#mons .monrow")].map(r => {
+    const rm = r.querySelector(".msecrm");
+    return {name: r.querySelector(".mname").value.trim(), type: r.querySelector(".mtype").value, target: r.querySelector(".mtarget").value.trim(),
+      secret: rm && rm.checked ? "-" : r.querySelector(".msec").value.trim(), ignore: r.querySelector(".mign").value.trim()};
+  }).filter(m => m.name || m.target);
 }
 $("#addmon").onclick = () => { $("#mons").insertAdjacentHTML("beforeend", monRow({})); countMons(); $("#mons .monrow:last-child .mname").focus(); };
 $("#mons").addEventListener("click", e => { if (e.target.tagName === "BUTTON") { e.target.closest(".monrow").remove(); countMons(); } });
-$("#mons").addEventListener("change", e => { if (e.target.classList.contains("mtype")) e.target.closest(".monrow").querySelector(".mtarget").placeholder = MON_HINT[e.target.value]; });
+// changing the type redraws the row (keeping what was typed in name/address)
+$("#mons").addEventListener("change", e => {
+  if (!e.target.classList.contains("mtype")) return;
+  const r = e.target.closest(".monrow");
+  const keep = {name: r.querySelector(".mname").value, type: e.target.value, target: r.querySelector(".mtarget").value};
+  r.insertAdjacentHTML("afterend", monRow(keep)); r.remove();
+});
 
 function modeChanged(){
   const m = document.querySelector('input[name=n_mode]:checked');
