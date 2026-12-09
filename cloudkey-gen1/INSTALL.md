@@ -75,7 +75,8 @@ Open `http://<cloud-key-ip>/`, create a password, and fill in Setup. See
 ["After installing"](../README.md#after-installing) in the README.
 
 In UniFi, give the Cloud Key a **fixed IP** (Client Devices → it → Settings), so its
-address never changes.
+address never changes. A **low one like `.2`** is best: scanners that count upwards hit it
+before your real devices.
 
 ## The light
 

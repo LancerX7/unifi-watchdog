@@ -76,16 +76,33 @@ page. To build it yourself: Go 1.27+, then `./build.sh` (or `build.ps1` on Windo
    Control Plane → Integrations), press *Test connection*. Add Teams, Discord or Telegram
    and press *Send test alert*.
 3. Give the box a **fixed IP** in UniFi, and a boring hostname like `nas01` or `backup-srv`.
+   **Pick a low address, like `.2` to `.10`** (`.1` is usually the gateway). See
+   [Where to put it](#where-to-put-it).
 4. Run it with **auto-quarantine OFF for a few days**. Your own tools (network scanners,
    Home Assistant, monitoring, printer discovery) will probably poke the decoys: put their
    IPs in **Ignore**. Then turn quarantine on.
+
+## Where to put it
+
+**A low IP address, near the start of the subnet** (e.g. `192.168.1.2`).
+
+Many scanners go through a network in order from `.1` upwards: simple scripts, a lot of
+malware, quick ping sweeps. A WatchDog at `.2` gets touched **before** almost every real
+device, so with auto-quarantine on, the scanner is blocked before it gets to them. Faster
+scanners (like nmap) check many addresses at once, so there's no guarantee, but they
+still usually start at the low end, so a low address is never worse.
+
+Also:
+- **Where an intruder would look**: your main LAN first. With VLANs, a second WatchDog
+  (or a decoy on each VLAN) covers more ground, since scanners usually stay on the subnet they're on.
+- **Keep the address fixed**, so alerts and "Ignore" lists stay right.
 
 ## Good to know
 
 - **Real SSH is on port 22. The fake one is on 2222.** Logging in normally never trips it.
   Port-scanning the box, or opening `\\box` in Explorer, will. That's the point.
-- **What it can see:** it only knows about connections made *to it*. Put it where an
-  intruder would look: the main LAN, and optionally one per VLAN.
+- **What it can see:** it only knows about connections made *to it*, which is why
+  [where you put it](#where-to-put-it) matters.
 - **A device behind another router** shows up as that router's IP. WatchDog only blocks a
   MAC when it's certain (same subnet via ARP, or exactly one UniFi client with that IP);
   otherwise it alerts and asks you to check.

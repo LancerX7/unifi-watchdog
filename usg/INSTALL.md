@@ -124,7 +124,8 @@ with `firstboot-done`.
 
 1. `ssh root@192.168.1.1 reboot`.
 2. Move the cable: **USG WAN port → your network** (a switch port). LAN1 and VOIP stay empty.
-3. Find its new IP in UniFi: a client called **watchdog**. Give it a **fixed IP** there.
+3. Find its new IP in UniFi: a client called **watchdog**. Give it a **fixed IP** there,
+   ideally a **low one like `.2`** (scanners that count upwards hit it first).
 4. Open `http://<its-ip>/`, create a password and fill in Setup (see the
    [README](../README.md#after-installing)). The Network card can set a static IP too.
 

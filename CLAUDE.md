@@ -49,7 +49,8 @@ file tells you how to do that safely. Read it all, then the install guide for th
    - Opening `http://<ip>/` shows "create a password".
 6. **Hand over:** tell the user to open the page, create the password, then add the UniFi
    console + API key and at least one alert destination, press *Test connection* and
-   *Send test alert*, and give the box a fixed IP in UniFi. Recommend quarantine OFF for a
+   *Send test alert*, and give the box a fixed IP in UniFi: suggest a **low address (`.2` to `.10`)**, so scanners
+   that sweep upwards hit it before real devices (README "Where to put it"). Recommend quarantine OFF for a
    few days first (README "After installing").
 
 ## Building
