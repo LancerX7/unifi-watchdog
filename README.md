@@ -17,6 +17,10 @@ Unblocking is one click on the dashboard.
 It also keeps an eye on itself, your UniFi console and anything else you add (a NAS, a
 Pi-hole, a web page), and alerts you when they go down and come back.
 
+<p align="center"><img src="docs/dashboard.png" alt="The WatchDog dashboard: a happy cartoon dog saying All quiet, good dog, above cards of green checks and an armed tripwire" width="640"></p>
+<p align="center"><sub>The author's own WatchDog on a Cloud Key Gen1 (a customised home version that also
+watches Proxmox and Pi-hole). Yours shows the box itself, UniFi, your "Things to watch" and the tripwire.</sub></p>
+
 ## What you get
 
 - **A dashboard and Setup page** in the browser, password protected, with a cartoon dog
