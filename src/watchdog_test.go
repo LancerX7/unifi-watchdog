@@ -124,7 +124,7 @@ func TestSavedDecoysReplaceDefaults(t *testing.T) {
 	if err != nil || len(c.Tripwire.Ports) != 1 || c.Tripwire.Ports["12121"] != "FTP" {
 		t.Fatalf("got %v %v", c.Tripwire.Ports, err)
 	}
-	if len(defaultPorts) != 6 {
+	if len(defaultPorts) != 7 {
 		t.Fatal("defaults were modified")
 	}
 }

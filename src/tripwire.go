@@ -208,12 +208,20 @@ func (t *Tripwire) handle(c net.Conn, port, svc string) {
 		return
 	}
 	_ = c.SetDeadline(time.Now().Add(8 * time.Second))
-	if b, ok := tripBanners[svc]; ok {
-		_, _ = c.Write([]byte(b))
+	var said string
+	if isWebDecoy(svc) {
+		var hit bool
+		if said, hit = t.webDecoy(c); !hit {
+			return
+		}
+	} else {
+		if b, ok := tripBanners[svc]; ok {
+			_, _ = c.Write([]byte(b))
+		}
+		buf := make([]byte, 512)
+		n, _ := c.Read(buf)
+		said = printable(buf[:n])
 	}
-	buf := make([]byte, 512)
-	n, _ := c.Read(buf)
-	said := printable(buf[:n])
 
 	who, mac := t.whoIs(src)
 	log.Printf("TRIPWIRE HIT: %s (%s %s) -> %s (%s) said %q", src, who, mac, svc, port, said)

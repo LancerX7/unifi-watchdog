@@ -27,6 +27,9 @@ UniFi sites. Yours shows whatever you add in Setup.</sub></p>
   who's happy when everything's fine. No config files to edit.
 - **Decoys** on ports 21, 23, 445, 2222, 3389 and 5900 (change them in Setup). Fake
   banners, no login possible, the first thing the visitor sends is recorded.
+- **A fake admin sign-in page** on port 8443 (plain and HTTPS). Every visit is a hit, and
+  sign-in attempts record the username tried. **Passwords are never stored**, only their
+  length, in case someone types a real one. It always says "Incorrect username or password".
 - **UniFi integration** with an API key: names the device that tripped it, and blocks or
   unblocks it. Works with a UDM / UCG / Cloud Key Gen2+ or a self-hosted Network app,
   **one site or many**.
@@ -112,6 +115,7 @@ Also:
 ## Good to know
 
 - **Real SSH is on port 22. The fake one is on 2222.** Logging in normally never trips it.
+  Likewise **the real page is port 80; port 8443 is the fake sign-in page**.
   Port-scanning the box, or opening `\\box` in Explorer, will. That's the point.
 - **What it can see:** it only knows about connections made *to it*, which is why
   [where you put it](#where-to-put-it) matters.

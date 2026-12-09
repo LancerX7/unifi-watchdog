@@ -21,7 +21,7 @@ file tells you how to do that safely. Read it all, then the install guide for th
    (API key, webhooks, password hash). Don't ask the user to paste their UniFi API key or
    webhooks to you: they type them into the Setup page themselves.
 7. **The user sets the dashboard password**, in their browser. Don't set it for them.
-8. **Don't trip the decoys from the user's PC** (ports 21, 23, 445, 2222, 3389, 5900 on the
+8. **Don't trip the decoys from the user's PC** (ports 21, 23, 445, 2222, 3389, 5900, 8443 on the
    box), especially once auto-quarantine is on: it blocks that PC off the network.
    Real SSH is port 22, the page is port 80: both are safe.
 
@@ -70,6 +70,9 @@ version shown on the page comes from `-ldflags "-X main.version=vX.Y.Z"`.
 - `main.go`: config, check sweeps (every 30 s), result store with mutes and maintenance
   mode, LED, login (PBKDF2 + signed cookie, lockout after 5 tries), settings API, HTTP server.
 - `tripwire.go`: decoy listeners (fake banners, 8 s, 512 bytes), hit log, cooldown, quarantine.
+- `webdecoy.go`: the "Web" decoy, a generic fake sign-in page (HTTP + HTTPS on one port,
+  self-signed cert). Records the username tried and the password's LENGTH only: never store
+  or log a password.
 - `unifi.go`: UniFi API with an API key (`X-API-KEY`). One console, all or chosen sites.
   `locate()` finds the MAC for a hit (ARP if same subnet, else a *unique* client match
   across sites; never guesses). Quarantine = `cmd/stamgr block-sta` at every watched site.

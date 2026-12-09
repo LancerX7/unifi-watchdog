@@ -126,7 +126,7 @@ type Config struct {
 	SSHKeys         []SSHKey    `json:"ssh_keys"` // PCs allowed to SSH in, added in Setup
 }
 
-var defaultPorts = map[string]string{"21": "FTP", "23": "Telnet", "445": "SMB", "2222": "SSH", "3389": "RDP", "5900": "VNC"}
+var defaultPorts = map[string]string{"21": "FTP", "23": "Telnet", "445": "SMB", "2222": "SSH", "3389": "RDP", "5900": "VNC", "8443": "Web"}
 
 func copyPorts(m map[string]string) map[string]string {
 	out := make(map[string]string, len(m))

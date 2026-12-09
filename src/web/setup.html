@@ -113,9 +113,9 @@
 
     <section class="card full">
       <h3>Tripwire<span class="count" id="tstate"></span></h3>
-      <div class="note">Decoy services. Nothing legitimate should ever connect to them, so any connection means alert. Fake banners, no login possible.</div>
+      <div class="note">Decoy services. Nothing legitimate should ever connect to them, so any connection means alert. Fake banners, no login possible. Name a decoy <b>Web</b> and it shows a <b>fake admin sign-in page</b> (plain and HTTPS on the same port) that records the username tried, never the password.</div>
       <div class="decoys" id="decoys"></div>
-      <div class="field"><span></span><div class="inline"><button class="btn" id="addport">+ Add decoy</button><button class="btn" id="defports">Reset to the default six</button></div></div>
+      <div class="field"><span></span><div class="inline"><button class="btn" id="addport">+ Add decoy</button><button class="btn" id="defports">Reset to the defaults</button></div></div>
       <div class="field"><label>Auto-quarantine</label><label class="switch"><input type="checkbox" id="t_quar"> Block the device in UniFi the moment it touches a decoy</label>
         <div class="help">Needs the UniFi console above, with an API key allowed to block clients.</div></div>
       <div class="note warn" id="quarwarn">⚠️ Your own tools will touch the decoys too: vulnerability scanners, monitoring, Home Assistant or printer/asset discovery. Run it with quarantine OFF for a few days first, then put those devices' IPs in <b>Ignore</b> before turning it on.</div>
@@ -224,7 +224,7 @@
 
 <script src="/common.js"></script>
 <script>
-const HOME_PORTS = {"21":"FTP","23":"Telnet","445":"SMB","2222":"SSH","3389":"RDP","5900":"VNC"};
+const HOME_PORTS = {"21":"FTP","23":"Telnet","445":"SMB","2222":"SSH","3389":"RDP","5900":"VNC","8443":"Web"};
 let S = null;
 
 function showErr(m){ const e = $("#err"); e.textContent = m; e.style.display = m ? "block" : "none"; }
