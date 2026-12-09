@@ -1,0 +1,4 @@
+#!/bin/sh
+# The USG has no battery clock. When the WAN port comes up, restart time sync so it
+# doesn't sit on a stale clock (sysntpd started before the network gives up).
+[ "$ACTION" = ifup ] && [ "$INTERFACE" = wan ] && /etc/init.d/sysntpd restart

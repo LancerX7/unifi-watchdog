@@ -1,0 +1,17 @@
+[Unit]
+Description=WatchDog honeypot tripwire + status page
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/srv/watchdog/watchdog -config /srv/watchdog/config.json
+# It exits on purpose after Setup is saved; systemd starts it again with the new settings.
+Restart=always
+RestartSec=2
+TimeoutStartSec=180
+# While it isn't running, flash the white light so a dead dog is visible.
+ExecStopPost=/bin/sh -c 'for l in /sys/class/leds/*blue*; do echo none > $l/trigger; echo 0 > $l/brightness; done; for l in /sys/class/leds/*white*; do echo timer > $l/trigger; echo 400 > $l/delay_on; echo 400 > $l/delay_off; done; true'
+
+[Install]
+WantedBy=multi-user.target

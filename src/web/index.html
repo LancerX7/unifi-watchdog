@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WatchDog</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='40' r='13' fill='%23e8a33d'/%3E%3Ccircle cx='15' cy='24' r='7' fill='%23e8a33d'/%3E%3Ccircle cx='26' cy='13' r='7' fill='%23e8a33d'/%3E%3Ccircle cx='38' cy='13' r='7' fill='%23e8a33d'/%3E%3Ccircle cx='49' cy='24' r='7' fill='%23e8a33d'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <svg class="logo" viewBox="0 0 64 64" aria-hidden="true">
+      <circle cx="32" cy="40" r="13" fill="var(--accent)"/><circle cx="15" cy="24" r="7" fill="var(--accent)"/>
+      <circle cx="26" cy="13" r="7" fill="var(--accent)"/><circle cx="38" cy="13" r="7" fill="var(--accent)"/><circle cx="49" cy="24" r="7" fill="var(--accent)"/>
+    </svg>
+    <div><h1>WatchDog</h1><div class="sub" id="sub">Sniffing around…</div></div>
+    <div class="spacer"></div>
+    <span class="maintwrap">
+      <button class="pill testbtn maintbtn" id="maintbtn" title="Pause down alerts while you shut things down on purpose">🔧 Maintenance</button>
+      <div class="maintmenu" id="maintmenu" hidden>
+        <p>Pause down alerts and the flashing light (e.g. while you move it). The tripwire stays armed, and the alert says who did it.</p>
+        <div class="opts">
+          <button class="mute" data-min="30">30m</button><button class="mute" data-min="60">1h</button>
+          <button class="mute" data-min="120">2h</button><button class="mute" data-min="240">4h</button>
+        </div>
+      </div>
+    </span>
+    <button class="pill testbtn" id="testbtn" title="Send a test alert to Teams, Discord or Telegram">🔔 Test alert</button>
+    <a class="pill testbtn" href="/api/handoff.md" download title="Everything about this box (no passwords or keys), to hand to Claude if you want changes">📄 Download .md</a>
+    <a class="pill testbtn" href="/setup" title="Console, API key, alerts, decoys, network">⚙️ Setup</a>
+    <button class="pill testbtn" id="logoutbtn" title="Log out of this page">Log out</button>
+    <span class="pill hide-sm" id="updated">—</span>
+  </header>
+
+  <div class="err" id="err">Can't reach WatchDog. The box may be rebooting.</div>
+  <div class="err" id="todo" style="background:var(--accent-soft);color:var(--ink)"></div>
+
+  <section class="hero" id="hero">
+    <svg class="dog" viewBox="0 0 64 64" aria-hidden="true">
+      <path class="tail" d="M50 44 q10 -6 8 -16" stroke="var(--accent)" stroke-width="5" fill="none" stroke-linecap="round"/>
+      <ellipse cx="34" cy="46" rx="17" ry="11" fill="var(--accent)"/>
+      <circle cx="22" cy="28" r="12" fill="var(--accent)"/>
+      <path class="ear" d="M14 20 q-6 -10 2 -14 q6 4 6 12z" fill="var(--ink)" opacity=".75"/>
+      <ellipse cx="12" cy="31" rx="5" ry="4" fill="var(--accent)"/>
+      <circle cx="8.5" cy="30" r="2" fill="var(--ink)"/>
+      <circle cx="21" cy="25" r="2.2" fill="var(--ink)"/>
+      <rect x="22" y="54" width="5" height="8" rx="2" fill="var(--accent)"/><rect x="40" y="54" width="5" height="8" rx="2" fill="var(--accent)"/>
+    </svg>
+    <div>
+      <h2 id="headline">Checking…</h2>
+      <p id="subline"><span class="led"><span class="bulb flash" id="bulb"></span><span id="ledtxt">Light: flashing white</span></span></p>
+    </div>
+  </section>
+
+  <div class="grid" id="grid"></div>
+  <section class="card trip" id="trip" hidden></section>
+
+  <footer>
+    <span id="foot">—</span><span id="ver"></span><a href="https://github.com/LancerX7/unifi-watchdog" target="_blank" rel="noopener">GitHub</a>
+  </footer>
+</div>
+
+<script src="/common.js"></script>
+<script>
+let data = null;
+
+async function load(){
+  try{
+    const r = await fetch("/api/status", {cache:"no-store"});
+    if (r.status === 401) { location.href = "/login"; return; }
+    if(!r.ok) throw new Error(r.status);
+    data = await r.json();
+  }catch(e){ $("#err").textContent = "Can't reach WatchDog. The box may be rebooting."; $("#err").style.display = "block"; return; }
+  try{
+    render();
+    $("#err").style.display = "none";
+  }catch(e){ $("#err").textContent = "WatchDog is up, but the page hit a bug: " + e.message; $("#err").style.display = "block"; console.error(e); }
+}
+
+function render(){
+  const rs = data.results || [];
+  const alerts = rs.filter(r => r.critical && !r.ok && !r.muted);
+  const muted = rs.filter(r => !r.ok && r.muted);
+  const tw = data.tripwire;
+  const tripped = !!(tw && tw.active);
+  const hero = $("#hero");
+  const mt = data.maintenance;
+  hero.className = "hero " + (tripped ? "bad" : mt ? "maint" : alerts.length ? "bad" : "ok");
+  const mb = $("#maintbtn");
+  mb.classList.toggle("on", !!mt);
+  mb.textContent = mt ? "🔧 End maintenance (" + fmtTime(mt.until) + ")" : "🔧 Maintenance";
+  if (!rs.length) { $("#headline").textContent = "Checking…"; }
+  else if (mt && !tripped) {
+    $("#headline").textContent = "Maintenance mode until " + fmtTime(mt.until) + (alerts.length ? " · " + alerts.length + " down (expected)" : "");
+  }
+  else if (tripped && !alerts.length) {
+    $("#headline").textContent = "Woof! The tripwire went off";
+  } else if (alerts.length) {
+    $("#headline").textContent = "Woof! " + alerts.length + (alerts.length === 1 ? " thing needs" : " things need") + " checking";
+  } else {
+    $("#headline").textContent = goodLines[new Date().getHours() % goodLines.length];
+  }
+  const flashing = data.led === "flashing";
+  $("#bulb").className = "bulb" + (flashing ? " flash" : "");
+  let sub = "Light: " + (flashing ? "flashing white" : "solid white");
+  if (alerts.length) sub += " · " + alerts.map(a => a.name).slice(0,3).join(", ") + (alerts.length>3?"…":"");
+  if (tripped && tw.hits.length) sub += " · tripwire: " + tw.hits[0].device;
+  if (tw && tw.quarantined && tw.quarantined.length) sub += " · " + tw.quarantined.length + " quarantined";
+  if (muted.length) sub += " · " + muted.length + " muted";
+  if (mt) sub += " · alerts paused by " + mt.by + " · tripwire still armed";
+  $("#ledtxt").textContent = sub;
+  document.title = (mt ? "🔧 " : alerts.length ? "(" + alerts.length + ") " : "") + (data.name || "WatchDog");
+
+  const groups = [];
+  const by = {};
+  for (const r of rs) { if (!by[r.group]) { by[r.group] = []; groups.push(r.group); } by[r.group].push(r); }
+  $("#grid").innerHTML = groups.map(g => {
+    const rows = by[g];
+    const down = rows.filter(r => !r.ok && r.critical).length;
+    const cnt = down ? `<span class="count" style="color:var(--bad)">${down} down</span>` : `<span class="count">${rows.filter(r=>r.critical).length} ok</span>`;
+    return `<section class="card"><h3>${esc(g)}${cnt}</h3>${rows.map(row).join("")}</section>`;
+  }).join("");
+  $("#grid").querySelectorAll("button.mute").forEach(b => b.onclick = () => toggleMute(b.dataset.id, b.dataset.on !== "1"));
+  renderTrip(tw);
+
+  $("#updated").textContent = "Checked " + ago(data.last_run) + " ago";
+  $("#sub").textContent = "USG · " + (data.net && data.net.ip ? data.net.ip : "no IP yet") + " · Every " + data.interval + "s";
+  $("h1").textContent = data.name || "WatchDog";
+  const todo = [];
+  if (!data.unifi_set) todo.push("add the UniFi console + API key (to name and quarantine devices)");
+  if (!data.alerts_set) todo.push("add Teams, Discord or Telegram (for alerts)");
+  $("#todo").innerHTML = todo.length ? "Finish setting me up: " + esc(todo.join(" and ")) + ". <a href=\"/setup\" style=\"color:inherit;font-weight:600\">Open Setup →</a>" : "";
+  $("#todo").style.display = todo.length ? "block" : "none";
+  $("#ver").textContent = "v" + String(data.version || "").replace(/^v/, "") + " on a " + (data.model || "Linux");
+  $("#foot").textContent = "On duty for " + ago(data.started) + " · last sweep took " + data.duration_ms + " ms";
+}
+
+function row(r){
+  const cls = ["row", r.ok ? "" : (r.muted ? "muted" : (r.critical ? "down" : "")), r.critical ? "" : "info"].join(" ");
+  const name = r.link ? `<a href="${esc(r.link)}" target="_blank" rel="noopener">${esc(r.name)}</a>` : esc(r.name);
+  const spark = (r.history||[]).slice(-20).map(h => `<i class="${h ? "" : "d"}"></i>`).join("");
+  const since = r.ok ? "" : `<span class="since">down ${ago(r.since)}</span>`;
+  const mbtn = (r.critical && (!r.ok || r.muted))
+    ? `<button class="mute ${r.muted ? "on" : ""}" data-id="${esc(r.id)}" data-on="${r.muted ? 1 : 0}" title="${r.muted ? "Let this make the light flash again" : "Known issue: stop it flashing the light"}">${r.muted ? "Unmute" : "Mute"}</button>` : "";
+  const badge = r.muted ? `<span class="badge">muted</span>` : "";
+  return `<div class="${cls}">
+    <span class="dot"></span>
+    <div class="name">${name}${badge}</div>
+    <div class="val">${esc(r.value || (r.ok ? "" : "DOWN"))}</div>
+    <div class="detail">${esc(r.detail)}</div>
+    <div class="meta">${since}${r.critical ? `<span class="spark" title="last ${Math.min(20,(r.history||[]).length)} checks">${spark}</span>` : ""}${mbtn}</div>
+  </div>`;
+}
+
+function renderTrip(tw){
+  const el = $("#trip");
+  if (!tw) { el.hidden = true; return; }
+  el.hidden = false;
+  const armed = (tw.armed || []).map(a => a.service + " " + a.port).join(" · ");
+  const hits = tw.hits || [];
+  const last = hits[0];
+  const head = tw.active
+    ? `<span class="count" style="color:var(--bad)">TRIPPED</span>`
+    : `<span class="count">${hits.length ? tw.total + " hit" + (tw.total === 1 ? "" : "s") + " logged" : "quiet"}</span>`;
+  const qnote = tw.quarantine ? "" : " · auto-quarantine off";
+  const status = tw.active && last
+    ? `<div class="row down"><span class="dot"></span>
+         <div class="name">Tripped by ${esc(last.device)}</div>
+         <div class="val"><button class="mute" id="tripclear" title="Stop the light flashing (history is kept)">Clear</button></div>
+         <div class="detail">${esc(last.ip)}${last.mac ? " · " + esc(last.mac) : ""} touched fake ${esc(last.service)} (${esc(last.port)}) ${ago(last.time)} ago</div>
+       </div>`
+    : `<div class="row"><span class="dot"></span>
+         <div class="name">Armed${last ? "" : " · Nothing has touched it"}</div>
+         <div class="val"></div>
+         <div class="detail">Decoys: ${esc(armed)}${tw.quarantine ? " · anything that touches one gets blocked at every UniFi site" : ""}${qnote}</div>
+       </div>`;
+  const list = hits.slice(0, 5).map(h => `<div class="hit">
+      <span class="when">${esc(fmtTime(h.time))}</span>
+      <span class="dev">${esc(h.device)}</span>
+      <span class="svc">${esc(h.service)} ${esc(h.port)}</span>
+      <span class="more">${esc(h.ip)}${h.mac ? " · " + esc(h.mac) : ""}${h.said ? ` · sent <code>${esc(h.said.slice(0, 80))}</code>` : ""}</span>
+    </div>`).join("");
+  const quar = (tw.quarantined || []).map(q => `<div class="row down"><span class="dot"></span>
+      <div class="name">⛔ ${esc(q.device)} is quarantined</div>
+      <div class="val"><button class="mute" data-mac="${esc(q.mac)}" title="Unblock it at every site">Unblock</button></div>
+      <div class="detail">${esc(q.ip)} · ${esc(q.mac)} · blocked at ${q.sites ? q.sites + " UniFi site" + (q.sites === 1 ? "" : "s") : "UniFi"}${q.site ? " (seen at " + esc(q.site) + ")" : ""} ${ago(q.at)} ago after touching ${esc(q.reason)}</div>
+    </div>`).join("");
+  el.innerHTML = `<h3>Tripwire${head}</h3>${quar}${status}` +
+    (hits.length ? `<div class="hits">${list}</div>` : `<div class="nohits">No hits yet. Nothing on the network has poked the decoys.</div>`);
+  const c = $("#tripclear");
+  if (c) c.onclick = async () => { await post("/api/tripwire/clear"); load(); };
+  el.querySelectorAll("button[data-mac]").forEach(b => b.onclick = async () => {
+    if (!confirm("Unblock " + b.dataset.mac + "? Only do this once you know the device is clean.")) return;
+    b.disabled = true; b.textContent = "Unblocking…";
+    try { await post("/api/quarantine/release", {mac: b.dataset.mac}); } catch(e) { alert("Unblock failed: " + e.message); }
+    load();
+  });
+}
+
+async function toggleMute(id, on){
+  await post("/api/mute", {id, muted:on});
+  load();
+}
+
+async function setMaint(minutes){
+  $("#maintmenu").hidden = true;
+  await post("/api/maintenance", {minutes});
+  load();
+}
+$("#maintbtn").onclick = (e) => {
+  e.stopPropagation();
+  if (data && data.maintenance) { setMaint(0); return; }
+  $("#maintmenu").hidden = !$("#maintmenu").hidden;
+};
+$("#maintmenu").querySelectorAll("button[data-min]").forEach(b => b.onclick = () => setMaint(+b.dataset.min));
+$("#maintmenu").onclick = e => e.stopPropagation();
+document.addEventListener("click", () => { $("#maintmenu").hidden = true; });
+
+$("#testbtn").onclick = async () => {
+  const b = $("#testbtn"); b.disabled = true; b.textContent = "Sending…";
+  try {
+    await post("/api/test-alert");
+    b.textContent = "✓ Sent";
+  } catch(e) { b.textContent = "✗ " + e.message; }
+  setTimeout(() => { b.disabled = false; b.textContent = "🔔 Test alert"; }, 4000);
+};
+
+$("#logoutbtn").onclick = logout;
+load();
+setInterval(load, 10000);
+setInterval(() => { if (data) { $("#updated").textContent = "Checked " + ago(data.last_run) + " ago"; } }, 1000);
+</script>
+</body>
+</html>

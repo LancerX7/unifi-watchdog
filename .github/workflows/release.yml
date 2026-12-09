@@ -1,0 +1,24 @@
+# Pushing a tag like v1.0.0 builds both binaries and attaches them to a GitHub Release.
+name: release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-go@v5
+        with: { go-version-file: src/go.mod }
+      - run: cd src && go test ./...
+      - run: VERSION=${GITHUB_REF_NAME} sh build.sh
+      - run: |
+          cp cloudkey-gen1/watchdog.service cloudkey-gen1/setup.sh cloudkey-gen1/ssh-keys-only.sh dist/
+          cp usg/watchdog.init usg/firstboot.sh usg/99-timesync.hotplug dist/
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
+          generate_release_notes: true

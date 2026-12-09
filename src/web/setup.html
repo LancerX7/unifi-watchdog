@@ -1,0 +1,471 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WatchDog · Setup</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='40' r='13' fill='%23e8a33d'/%3E%3Ccircle cx='15' cy='24' r='7' fill='%23e8a33d'/%3E%3Ccircle cx='26' cy='13' r='7' fill='%23e8a33d'/%3E%3Ccircle cx='38' cy='13' r='7' fill='%23e8a33d'/%3E%3Ccircle cx='49' cy='24' r='7' fill='%23e8a33d'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <svg class="logo" viewBox="0 0 64 64" aria-hidden="true">
+      <circle cx="32" cy="40" r="13" fill="var(--accent)"/><circle cx="15" cy="24" r="7" fill="var(--accent)"/>
+      <circle cx="26" cy="13" r="7" fill="var(--accent)"/><circle cx="38" cy="13" r="7" fill="var(--accent)"/><circle cx="49" cy="24" r="7" fill="var(--accent)"/>
+    </svg>
+    <div><h1 id="title">WatchDog</h1><div class="sub" id="sub">Setup</div></div>
+    <div class="spacer"></div>
+    <a class="pill testbtn" href="/" id="backbtn">← Dashboard</a>
+    <button class="pill testbtn" id="logoutbtn">Log out</button>
+  </header>
+
+  <div class="err" id="err"></div>
+
+  <section class="hero ok" id="hero">
+    <svg class="dog" viewBox="0 0 64 64" aria-hidden="true">
+      <path class="tail" d="M50 44 q10 -6 8 -16" stroke="var(--accent)" stroke-width="5" fill="none" stroke-linecap="round"/>
+      <ellipse cx="34" cy="46" rx="17" ry="11" fill="var(--accent)"/>
+      <circle cx="22" cy="28" r="12" fill="var(--accent)"/>
+      <path class="ear" d="M14 20 q-6 -10 2 -14 q6 4 6 12z" fill="var(--ink)" opacity=".75"/>
+      <ellipse cx="12" cy="31" rx="5" ry="4" fill="var(--accent)"/>
+      <circle cx="8.5" cy="30" r="2" fill="var(--ink)"/>
+      <circle cx="21" cy="25" r="2.2" fill="var(--ink)"/>
+      <rect x="22" y="54" width="5" height="8" rx="2" fill="var(--accent)"/><rect x="40" y="54" width="5" height="8" rx="2" fill="var(--accent)"/>
+    </svg>
+    <div>
+      <h2 id="headline">Let's put this dog to work.</h2>
+      <p id="subline">Tell it which UniFi console to report to, where to bark (Teams, Discord or Telegram), and which decoys to put out.</p>
+    </div>
+  </section>
+
+  <!-- First run: only the password card is shown -->
+  <section class="card" id="firstrun" hidden>
+    <h3>Create a password</h3>
+    <div class="note">This protects the dashboard and setup (the UniFi API key lives here). At least 8 characters.</div>
+    <div class="field"><label for="fr1">Password</label><input type="password" id="fr1" autocomplete="new-password"></div>
+    <div class="field"><label for="fr2">Again</label><input type="password" id="fr2" autocomplete="new-password"></div>
+    <div class="field"><span></span><div class="inline"><button class="btn primary" id="frbtn">Set password</button><span class="kv" id="frmsg"></span></div></div>
+  </section>
+
+  <div id="form" hidden>
+  <div class="grid">
+    <section class="card">
+      <h3>UniFi console<span class="count" id="unifistate"></span></h3>
+      <div class="note">The console that runs your network (a UDM, UCG, Cloud Key Gen2+ or a self-hosted Network app). WatchDog uses it to name whoever touches a decoy and, if you turn it on, to block that device's MAC at <b>every</b> site, whatever IP range it came from.</div>
+      <div class="field"><label for="u_url">Address</label><input type="text" id="u_url" placeholder="https://192.168.1.1 or https://unifi.local:8443" spellcheck="false">
+        <div class="help">UDM / UCG / Cloud Key: just the IP. Self-hosted Network app: include :8443.</div></div>
+      <div class="field"><label for="u_key">API key</label><input type="password" id="u_key" autocomplete="off" spellcheck="false">
+        <div class="help">UniFi Network → Settings → Control Plane → Integrations → Create API key. Leave blank to keep the saved one.</div></div>
+      <div class="field"><span></span>
+        <div class="inline"><button class="btn" id="u_test">Test connection</button></div>
+        <div class="help" id="u_res">Test lists the sites this key can see.</div></div>
+      <div class="field"><label>Sites</label>
+        <label class="switch"><input type="checkbox" id="u_all" checked> All sites (recommended)</label>
+        <div class="help" id="u_allhelp">Watches and blocks at every site the key can see, including ones added later.</div></div>
+      <div class="sitelist" id="u_sites" hidden></div>
+      <div class="field"><label for="u_name">Label</label><input type="text" id="u_name" placeholder="Home" maxlength="30">
+        <div class="help">Shown on the page and in alerts.</div></div>
+      <input type="hidden" id="u_self">
+    </section>
+
+    <section class="card">
+      <h3>Alerts<span class="count" id="dstate"></span></h3>
+      <div class="note">Where WatchDog barks. Use one, two or all three. Every alert goes to each one you set up, and waits in a queue if the internet is down.</div>
+
+      <h4 class="sub">Microsoft Teams</h4>
+      <div class="field"><label for="d_url">Webhook URL</label><input type="password" id="d_url" autocomplete="off" spellcheck="false" placeholder="https://….logic.azure.com/workflows/… or …powerplatform.com/…">
+        <div class="help" id="d_help">In Teams: the channel → <b>⋯</b> → <b>Workflows</b> → <b>"Send webhook alerts to a channel"</b> → pick the team and channel → <b>Add workflow</b> → copy the URL.</div>
+        <label class="switch rm"><input type="checkbox" id="d_remove"> Remove</label></div>
+
+      <h4 class="sub">Discord</h4>
+      <div class="field"><label for="dc_url">Webhook URL</label><input type="password" id="dc_url" autocomplete="off" spellcheck="false" placeholder="https://discord.com/api/webhooks/…">
+        <div class="help">In Discord: the channel → ⚙️ <b>Edit Channel</b> → <b>Integrations</b> → <b>Webhooks</b> → <b>New Webhook</b> → <b>Copy Webhook URL</b>.</div>
+        <label class="switch rm"><input type="checkbox" id="dc_remove"> Remove</label></div>
+
+      <h4 class="sub">Telegram</h4>
+      <div class="field"><label for="tg_tok">Bot token</label><input type="password" id="tg_tok" autocomplete="off" spellcheck="false" placeholder="123456789:AAE…">
+        <div class="help">In Telegram: message <b>@BotFather</b> → <code>/newbot</code> → give it a name → copy the token it sends. Then send your new bot any message (or add it to a group) so it's allowed to message you.</div></div>
+      <div class="field"><label for="tg_chat">Chat ID</label><input type="text" id="tg_chat" spellcheck="false" placeholder="123456789, -100… for a group, or @channelname">
+        <div class="help">Your own ID: message <b>@userinfobot</b>. A group: add <b>@RawDataBot</b> to it briefly and read <code>chat → id</code> (starts with <code>-100</code>).</div>
+        <label class="switch rm"><input type="checkbox" id="tg_remove"> Remove</label></div>
+
+      <div class="field"><span></span><div class="inline"><button class="btn" id="d_test">🔔 Send test alert</button></div>
+        <div class="help" id="d_res">Leave a box blank to keep what's saved. The test uses what's saved, so save first.</div></div>
+      <h3 style="border-top:1px solid var(--line)">This box</h3>
+      <div class="field"><label for="b_name">Name</label><input type="text" id="b_name" maxlength="40">
+        <div class="help">Page title and the name on every alert, e.g. "WatchDog (Office)".</div></div>
+      <div class="field"><label for="b_host">Hostname</label><input type="text" id="b_host" maxlength="63" spellcheck="false">
+        <div class="help">What the network sees in DHCP. A boring name looks juicier to an intruder, e.g. "nas01" or "backup-srv".</div></div>
+      <div class="field"><label for="b_tz">Timezone</label><input type="text" id="b_tz" spellcheck="false" placeholder="Europe/London">
+        <div class="help">A name from the <a href="https://en.wikipedia.org/wiki/List_of_tz_database_time_zones" target="_blank" rel="noopener">tz list</a>, e.g. America/New_York, Australia/Sydney.</div></div>
+      <div class="field"><label for="b_port">Page port</label><input type="number" id="b_port" min="1" max="65535">
+        <div class="help">This page. 80 is easiest to remember.</div></div>
+    </section>
+
+    <section class="card full">
+      <h3>Things to watch<span class="count" id="mstate"></span></h3>
+      <div class="note">Optional. Anything else you'd like a bark about when it goes down: a server, a NAS, a Pi-hole, a website. Checked every 30 seconds; an alert after two misses in a row.</div>
+      <div class="mons" id="mons"></div>
+      <div class="field"><span></span><div class="inline"><button class="btn" id="addmon">+ Add something to watch</button></div>
+        <div class="help"><b>Web page</b>: a URL that should load (<code>https://192.168.1.20/</code>). <b>Port</b>: host:port that should answer (<code>192.168.1.10:445</code> for a file share). <b>DNS server</b>: its IP, optionally followed by a name it must resolve (<code>192.168.1.8 nas.home</code>).</div></div>
+    </section>
+
+    <section class="card full">
+      <h3>Tripwire<span class="count" id="tstate"></span></h3>
+      <div class="note">Decoy services. Nothing legitimate should ever connect to them, so any connection means alert. Fake banners, no login possible.</div>
+      <div class="decoys" id="decoys"></div>
+      <div class="field"><span></span><div class="inline"><button class="btn" id="addport">+ Add decoy</button><button class="btn" id="defports">Reset to the default six</button></div></div>
+      <div class="field"><label>Auto-quarantine</label><label class="switch"><input type="checkbox" id="t_quar"> Block the device in UniFi the moment it touches a decoy</label>
+        <div class="help">Needs the UniFi console above, with an API key allowed to block clients.</div></div>
+      <div class="note warn" id="quarwarn">⚠️ Your own tools will touch the decoys too: vulnerability scanners, monitoring, Home Assistant or printer/asset discovery. Run it with quarantine OFF for a few days first, then put those devices' IPs in <b>Ignore</b> before turning it on.</div>
+      <div class="field"><label for="t_ignore">Ignore IPs</label><textarea id="t_ignore" placeholder="One IP per line, e.g. a network scanner"></textarea>
+        <div class="help">Hits from these are silently dropped: no alert, no block.</div></div>
+      <div class="field"><label for="t_exempt">Never block</label><textarea id="t_exempt" placeholder="One MAC per line, e.g. aa:bb:cc:dd:ee:ff"></textarea>
+        <div class="help">These still alert but are never quarantined (servers, the gateway, your own laptop…).</div></div>
+      <div class="field"><label for="t_flash">Light flashes for</label><div class="inline"><input type="number" id="t_flash" min="1" max="1440" style="max-width:110px"> <span class="kv">minutes after a hit (or until Clear)</span></div></div>
+      <div class="field"><label for="t_cool">Re-alert after</label><div class="inline"><input type="number" id="t_cool" min="1" max="1440" style="max-width:110px"> <span class="kv">minutes for the same IP</span></div></div>
+    </section>
+
+    <section class="card" id="netcard">
+      <h3 id="n_title">Network</h3>
+      <div class="note" id="n_now">—</div>
+      <div id="n_edit">
+      <div class="field"><label>Address</label>
+        <div class="seg"><label><input type="radio" name="n_mode" value="dhcp"><span>DHCP</span></label><label><input type="radio" name="n_mode" value="static"><span>Static</span></label></div></div>
+      <div id="n_static">
+        <div class="field"><label for="n_ip">IP address</label><input type="text" id="n_ip" placeholder="10.0.0.50"></div>
+        <div class="field"><label for="n_mask">Netmask</label><input type="text" id="n_mask" placeholder="255.255.255.0"></div>
+        <div class="field"><label for="n_gw">Gateway</label><input type="text" id="n_gw" placeholder="10.0.0.1"></div>
+        <div class="field"><label for="n_dns">DNS</label><input type="text" id="n_dns" placeholder="10.0.0.1, 1.1.1.1"></div>
+      </div>
+      </div>
+      <div class="note" id="n_note"></div>
+    </section>
+
+    <section class="card full">
+      <h3>PCs allowed to SSH in<span class="count" id="kstate"></span></h3>
+      <div class="note">SSH is key-only: a PC can only get in if its <b>public</b> key is listed here. Add one row per PC (yours, a friend's, the one Claude runs on). Removing a row locks that PC out when you save. The keys from the original setup always stay.</div>
+      <details class="howto" id="keyhelp">
+        <summary>📖 How do I get a PC's key? (step by step)</summary>
+        <div class="howto-body">
+          <p>Every PC has its own pair of key files: a <b>private</b> key that never leaves the PC, and a <b>public</b> key (ends in <code>.pub</code>) that's safe to share. You paste the <b>public</b> one here. Do this <b>on the PC you want to let in</b>.</p>
+
+          <h4>Windows 10 / 11</h4>
+          <ol>
+            <li>Press <kbd>Start</kbd>, type <b>PowerShell</b>, open it (no need for "Run as administrator").</li>
+            <li>Check if the PC already has a key. Copy this in and press Enter:
+              <pre>Get-Content $env:USERPROFILE\.ssh\id_ed25519.pub</pre>
+              <ul>
+                <li>If it prints a line starting <code>ssh-ed25519 AAAA…</code>, it has one: go to step 4.</li>
+                <li>If it says <i>Cannot find path</i>, it doesn't: do step 3.</li>
+              </ul></li>
+            <li>Make a key:
+              <pre>ssh-keygen -t ed25519</pre>
+              Press <kbd>Enter</kbd> at every question (default file, no passphrase, or set one if you like). Then run the command from step 2 again.</li>
+            <li>Copy it straight to the clipboard:
+              <pre>Get-Content $env:USERPROFILE\.ssh\id_ed25519.pub | Set-Clipboard</pre></li>
+            <li>Back on this page: <b>+ Add PC</b>, type whose PC it is, paste into the key box, then <b>Save &amp; restart</b>.</li>
+          </ol>
+          <p class="kv">If <code>ssh-keygen</code> isn't recognised: Settings → System → Optional features → Add a feature → <b>OpenSSH Client</b> → Install, then reopen PowerShell.</p>
+
+          <h4>Mac / Linux</h4>
+          <ol>
+            <li>Open <b>Terminal</b> and run <pre>cat ~/.ssh/id_ed25519.pub</pre></li>
+            <li>If it says <i>No such file</i>: <pre>ssh-keygen -t ed25519</pre> press <kbd>Enter</kbd> at every question, then run step 1 again.</li>
+            <li>Copy the whole line it prints (Mac shortcut: <code>pbcopy &lt; ~/.ssh/id_ed25519.pub</code>) and paste it here.</li>
+          </ol>
+
+          <h4>Then connect</h4>
+          <p>From that PC (PowerShell or Terminal):</p>
+          <pre id="sshcmd">ssh root@THIS-BOX</pre>
+          <p>The first time it asks <i>"Are you sure you want to continue connecting?"</i>: type <code>yes</code>. Copying files to it needs <code>scp -O</code> (capital O), e.g. <code>scp -O watchdog root@THIS-BOX:/srv/watchdog/watchdog.new</code>.</p>
+
+          <h4>Check you pasted the right one</h4>
+          <p>The fingerprint under each saved row should match what the PC itself says:</p>
+          <p>Windows (PowerShell):</p>
+          <pre>ssh-keygen -lf $env:USERPROFILE\.ssh\id_ed25519.pub</pre>
+          <p>Mac / Linux:</p>
+          <pre>ssh-keygen -lf ~/.ssh/id_ed25519.pub</pre>
+          <p class="kv">It shows something like <code>256 SHA256:r9tI… user@PC (ED25519)</code>: the <code>SHA256:…</code> part should match the row here.</p>
+
+          <h4>If it doesn't work</h4>
+          <ul>
+            <li><b>"Permission denied (publickey)":</b> the PC's key isn't in the list or you didn't press Save. Compare fingerprints as above. If the PC uses an older RSA key, its file is <code>id_rsa.pub</code> instead: that works too.</li>
+            <li><b>It asks for a password:</b> there isn't one. Passwords are switched off, so it means the key wasn't accepted (see above).</li>
+            <li><b>"Connection timed out":</b> wrong address, or the PC can't reach this box's network. The address is shown at the top of the dashboard.</li>
+            <li><b>Never paste the file without <code>.pub</code></b> (it starts <code>-----BEGIN OPENSSH PRIVATE KEY-----</code>). This page refuses it, but if you did copy it somewhere, make a new key on that PC.</li>
+            <li><b>A PC is lost, stolen or someone leaves:</b> remove its row here and save. It's locked out straight away.</li>
+          </ul>
+        </div>
+      </details>
+      <div class="keys" id="s_keys"></div>
+      <div class="field"><span></span><div class="inline"><button class="btn" id="addkey">+ Add PC</button></div></div>
+    </section>
+
+    <section class="card">
+      <h3>Password</h3>
+      <div class="field"><label for="p_cur">Current</label><input type="password" id="p_cur" autocomplete="current-password"></div>
+      <div class="field"><label for="p_new">New</label><input type="password" id="p_new" autocomplete="new-password"></div>
+      <div class="field"><label for="p_new2">New again</label><input type="password" id="p_new2" autocomplete="new-password"></div>
+      <div class="field"><span></span><div class="inline"><button class="btn" id="p_btn">Change password</button><span class="kv" id="p_msg"></span></div></div>
+    </section>
+  </div>
+
+  <div class="savebar">
+    <span class="msg" id="savemsg">Changes are applied when you save. WatchDog restarts (about 5 seconds).</span>
+    <a class="btn" href="/">Cancel</a>
+    <button class="btn primary" id="savebtn">Save &amp; restart</button>
+  </div>
+  </div>
+
+  <footer><span id="foot">WatchDog</span><a href="https://github.com/LancerX7/unifi-watchdog" target="_blank" rel="noopener">GitHub</a></footer>
+</div>
+
+<script src="/common.js"></script>
+<script>
+const HOME_PORTS = {"21":"FTP","23":"Telnet","445":"SMB","2222":"SSH","3389":"RDP","5900":"VNC"};
+let S = null;
+
+function showErr(m){ const e = $("#err"); e.textContent = m; e.style.display = m ? "block" : "none"; }
+const lines = v => v.split(/[\n,]+/).map(x => x.trim()).filter(Boolean);
+
+async function init(){
+  const r = await fetch("/api/settings", {cache:"no-store"});
+  if (r.status === 401) {
+    // Either first run (no password yet) or logged out.
+    const h = await fetch("/api/status");
+    if (h.status === 401) {
+      // /setup is only served without a login on first run
+      $("#firstrun").hidden = false; $("#backbtn").hidden = true; $("#logoutbtn").hidden = true;
+      $("#headline").textContent = "Woof! New dog. Set a password first.";
+      $("#subline").textContent = "Then you can plug in the UniFi console, the API key and where alerts go.";
+      return;
+    }
+  }
+  if (!r.ok) { showErr("Couldn't load settings: " + r.status); return; }
+  S = await r.json();
+  fill();
+  $("#form").hidden = false;
+}
+
+function fill(){
+  $("#title").textContent = S.name; document.title = S.name + " · Setup";
+  const u = S.unifi, t = S.tripwire, n = S.network, c = S.current;
+  $("#u_url").value = u.url || ""; $("#u_name").value = u.name || "Home"; $("#u_self").value = u.self_hosted ? "1" : "";
+  $("#u_key").placeholder = u.key_set ? u.key_hint : "Paste the API key";
+  $("#u_all").checked = u.all_sites !== false;
+  chosenSites = new Set(u.sites || []);
+  setSites((u.sites || []).map(id => ({name: id, desc: ""})));
+  // fill in the site names from the console in the background
+  if (u.set && u.key_set) testUnifi(true);
+  $("#unifistate").textContent = u.set ? (u.key_set ? "saved" : "no key") : "not set up";
+  const on = [S.teams.set && "Teams", S.discord.set && "Discord", S.telegram.set && "Telegram"].filter(Boolean);
+  $("#dstate").textContent = on.length ? on.join(" + ") : "not set up";
+  if (S.teams.set) $("#d_url").placeholder = S.teams.hint;
+  if (S.discord.set) $("#dc_url").placeholder = S.discord.hint;
+  if (S.telegram.set) $("#tg_tok").placeholder = S.telegram.hint;
+  $("#tg_chat").value = S.telegram.chat_id || "";
+  renderMons(S.monitors || []);
+  const pf = S.platform || {};
+  $("#foot").textContent = "WatchDog " + (pf.version || "") + " on a " + (pf.model || "Linux");
+  if (pf.openwrt) {
+    $("#n_title").textContent = "Network (WAN port)";
+    $("#n_note").innerHTML = "Plug the <b>WAN</b> port into the network. It behaves like a PC's network port: one address, nothing passes through. The other ports are switched off.";
+  } else {
+    $("#n_edit").hidden = true;
+    $("#n_note").innerHTML = "This box gets its address by DHCP. To keep it fixed, give it a <b>fixed IP</b> in UniFi (Client Devices → this box → Settings → Fixed IP Address).";
+  }
+  $("#b_name").value = S.name; $("#b_host").value = S.hostname; $("#b_tz").value = S.timezone; $("#b_port").value = S.port;
+  renderPorts(t.ports || {});
+  $("#t_quar").checked = !!t.quarantine;
+  $("#t_ignore").value = (t.ignore || []).join("\n"); $("#t_exempt").value = (t.exempt || []).join("\n");
+  $("#t_flash").value = t.flash_minutes || 60; $("#t_cool").value = t.cooldown_minutes || 10;
+  document.querySelectorAll('input[name=n_mode]').forEach(x => x.checked = x.value === (n.mode || "dhcp"));
+  $("#n_ip").value = n.ip || ""; $("#n_mask").value = n.netmask || ""; $("#n_gw").value = n.gateway || ""; $("#n_dns").value = (n.dns || []).join(", ");
+  $("#n_now").innerHTML = `<span class="kv">Right now: <b>${esc(c.ip || "no address")}</b> · gateway <b>${esc(c.gateway || "—")}</b> · MAC <b>${esc(c.mac || "—")}</b>${c.link ? "" : " · <b style=\"color:var(--bad)\">no cable</b>"}</span>`;
+  renderKeys(S.ssh_keys || []);
+  const boxAddr = c.ip || location.hostname;
+  document.querySelectorAll("#keyhelp pre, #keyhelp p").forEach(el => {
+    if (el.innerHTML.includes("THIS-BOX")) el.innerHTML = el.innerHTML.replaceAll("THIS-BOX", esc(boxAddr));
+  });
+  modeChanged(); quarChanged();
+}
+
+// Site tick-list. chosenSites holds the IDs ticked when "All sites" is off.
+let chosenSites = new Set(), knownSites = [];
+function setSites(list){
+  knownSites = list;
+  $("#u_sites").innerHTML = list.length
+    ? list.map(s => `<label class="switch site"><input type="checkbox" value="${esc(s.name)}" ${chosenSites.has(s.name) ? "checked" : ""}> ${esc(s.desc || s.name)}${s.desc && s.desc !== s.name ? ` <span class="kv">${esc(s.name)}</span>` : ""}</label>`).join("")
+    : `<span class="kv">Press Test connection to list the sites.</span>`;
+  allChanged();
+}
+function allChanged(){
+  const all = $("#u_all").checked;
+  $("#u_sites").hidden = all;
+  $("#u_allhelp").textContent = all
+    ? "Watches and blocks at every site the key can see" + (knownSites.length ? " (" + knownSites.length + " right now)" : "") + ", including ones added later."
+    : "Only the ticked sites are searched, and a quarantined device is blocked at those sites only.";
+}
+$("#u_all").onchange = allChanged;
+$("#u_sites").addEventListener("change", e => {
+  if (e.target.type === "checkbox") { e.target.checked ? chosenSites.add(e.target.value) : chosenSites.delete(e.target.value); }
+});
+
+function renderPorts(ports){
+  const keys = Object.keys(ports).sort((a,b) => +a - +b);
+  $("#decoys").innerHTML = keys.map(p => decoyRow(p, ports[p])).join("");
+  $("#tstate").textContent = keys.length + " decoy" + (keys.length === 1 ? "" : "s");
+}
+const decoyRow = (p, s) => `<div class="decoy"><input type="number" min="1" max="65535" value="${esc(p)}" aria-label="Port"><input type="text" value="${esc(s)}" maxlength="20" aria-label="Service name"><button title="Remove" aria-label="Remove">✕</button></div>`;
+$("#decoys").addEventListener("click", e => { if (e.target.tagName === "BUTTON") e.target.closest(".decoy").remove(); });
+$("#addport").onclick = () => { $("#decoys").insertAdjacentHTML("beforeend", decoyRow("", "")); $("#decoys .decoy:last-child input").focus(); };
+$("#defports").onclick = () => renderPorts(HOME_PORTS);
+function readPorts(){
+  const out = {};
+  document.querySelectorAll("#decoys .decoy").forEach(d => {
+    const [p, s] = d.querySelectorAll("input");
+    if (p.value.trim()) out[p.value.trim()] = s.value.trim();
+  });
+  return out;
+}
+
+// ---- PCs allowed to SSH in: one row per PC ----
+const keyRow = k => `<div class="keyrow">
+    <input type="text" class="kname" value="${esc(k.name || "")}" maxlength="40" placeholder="Whose PC? e.g. Sam's laptop" aria-label="PC name">
+    <input type="text" class="kkey" value="${esc(k.key || "")}" placeholder="ssh-ed25519 AAAA… (the line from the .pub file)" spellcheck="false" aria-label="Public key">
+    <button title="Remove this PC" aria-label="Remove">✕</button>
+    <span class="kv kfp">${k.fingerprint ? "Fingerprint " + esc(k.fingerprint) : "New: saved when you press Save &amp; restart"}</span>
+  </div>`;
+function renderKeys(list){
+  $("#s_keys").innerHTML = list.map(keyRow).join("");
+  countKeys();
+}
+function countKeys(){
+  const n = document.querySelectorAll("#s_keys .keyrow").length;
+  $("#kstate").textContent = n ? n + " PC" + (n === 1 ? "" : "s") : "none yet";
+}
+function readKeys(){
+  return [...document.querySelectorAll("#s_keys .keyrow")].map(r => ({name: r.querySelector(".kname").value.trim(), key: r.querySelector(".kkey").value.trim()}))
+    .filter(k => k.name || k.key);
+}
+$("#addkey").onclick = () => { $("#s_keys").insertAdjacentHTML("beforeend", keyRow({})); countKeys(); $("#s_keys .keyrow:last-child .kname").focus(); };
+$("#s_keys").addEventListener("click", e => {
+  if (e.target.tagName !== "BUTTON") return;
+  const row = e.target.closest(".keyrow"), name = row.querySelector(".kname").value.trim() || "this PC";
+  if (row.querySelector(".kfp").textContent.startsWith("Fingerprint") && !confirm("Remove " + name + "? It won't be able to SSH in once you save.")) return;
+  row.remove(); countKeys();
+});
+// a pasted key with a comment (user@PC) fills an empty name for you
+$("#s_keys").addEventListener("input", e => {
+  if (!e.target.classList.contains("kkey")) return;
+  const parts = e.target.value.trim().split(/\s+/), nm = e.target.closest(".keyrow").querySelector(".kname");
+  if (parts.length > 2 && !nm.value) nm.value = parts.slice(2).join(" ").slice(0, 40);
+});
+
+// ---- things to watch ----
+const MON_TYPES = {http: "Web page", tcp: "Port", dns: "DNS server"};
+const MON_HINT = {http: "https://192.168.1.20/", tcp: "192.168.1.10:445", dns: "192.168.1.8"};
+const monRow = m => `<div class="monrow">
+    <input type="text" class="mname" value="${esc(m.name || "")}" maxlength="40" placeholder="Name, e.g. NAS" aria-label="Name">
+    <select class="mtype" aria-label="Type">${Object.entries(MON_TYPES).map(([k, v]) => `<option value="${k}" ${(m.type || "http") === k ? "selected" : ""}>${v}</option>`).join("")}</select>
+    <input type="text" class="mtarget" value="${esc(m.target || "")}" placeholder="${MON_HINT[m.type || "http"]}" spellcheck="false" aria-label="Address">
+    <button title="Remove" aria-label="Remove">✕</button>
+  </div>`;
+function renderMons(list){ $("#mons").innerHTML = list.map(monRow).join(""); countMons(); }
+function countMons(){ const n = document.querySelectorAll("#mons .monrow").length; $("#mstate").textContent = n ? n + " watched" : "none"; }
+function readMons(){
+  return [...document.querySelectorAll("#mons .monrow")].map(r => ({name: r.querySelector(".mname").value.trim(), type: r.querySelector(".mtype").value, target: r.querySelector(".mtarget").value.trim()}))
+    .filter(m => m.name || m.target);
+}
+$("#addmon").onclick = () => { $("#mons").insertAdjacentHTML("beforeend", monRow({})); countMons(); $("#mons .monrow:last-child .mname").focus(); };
+$("#mons").addEventListener("click", e => { if (e.target.tagName === "BUTTON") { e.target.closest(".monrow").remove(); countMons(); } });
+$("#mons").addEventListener("change", e => { if (e.target.classList.contains("mtype")) e.target.closest(".monrow").querySelector(".mtarget").placeholder = MON_HINT[e.target.value]; });
+
+function modeChanged(){
+  const m = document.querySelector('input[name=n_mode]:checked');
+  $("#n_static").hidden = !m || m.value !== "static";
+}
+document.querySelectorAll('input[name=n_mode]').forEach(x => x.onchange = modeChanged);
+function quarChanged(){ $("#quarwarn").className = "note " + ($("#t_quar").checked ? "bad" : "warn"); }
+$("#t_quar").onchange = quarChanged;
+
+async function testUnifi(quiet){
+  const b = $("#u_test"); b.disabled = true; b.textContent = "Testing…";
+  if (!quiet) $("#u_res").textContent = "Talking to the console…";
+  try {
+    const r = await post("/api/unifi/test", {url: $("#u_url").value, api_key: $("#u_key").value});
+    if (!r.ok) { $("#u_res").innerHTML = `<span style="color:var(--bad)">✗ ${esc(r.error)}</span>`; }
+    else {
+      const ids = new Set(r.sites.map(s => s.name));
+      const gone = [...chosenSites].filter(id => !ids.has(id));
+      setSites(r.sites);
+      $("#u_self").value = r.self_hosted ? "1" : "";
+      $("#u_res").innerHTML = `<span style="color:var(--ok)">✓ Connected</span>${r.console ? " · " + esc(r.console) : ""} · ${r.sites.length} site${r.sites.length === 1 ? "" : "s"}${r.self_hosted ? " · self-hosted" : ""}` +
+        (gone.length ? ` · <span style="color:var(--bad)">${gone.length} ticked site(s) no longer exist</span>` : "");
+    }
+  } catch(e) { $("#u_res").innerHTML = `<span style="color:var(--bad)">✗ ${esc(e.message)}</span>`; }
+  b.disabled = false; b.textContent = "Test connection";
+}
+$("#u_test").onclick = () => testUnifi(false);
+
+$("#d_test").onclick = async () => {
+  const b = $("#d_test"); b.disabled = true;
+  try { await post("/api/test-alert"); $("#d_res").textContent = "✓ Sent to everything that's saved. It can take up to a minute to arrive."; }
+  catch(e) { $("#d_res").textContent = "✗ " + e.message; }
+  setTimeout(() => b.disabled = false, 3000);
+};
+
+$("#savebtn").onclick = async () => {
+  const mode = (document.querySelector('input[name=n_mode]:checked') || {}).value || "dhcp";
+  const body = {
+    name: $("#b_name").value.trim(), hostname: $("#b_host").value.trim(), timezone: $("#b_tz").value.trim(), port: +$("#b_port").value,
+    teams_webhook: $("#d_remove").checked ? "-" : $("#d_url").value.trim(),
+    discord_webhook: $("#dc_remove").checked ? "-" : $("#dc_url").value.trim(),
+    telegram: $("#tg_remove").checked ? {token: "-", chat_id: ""} : {token: $("#tg_tok").value.trim(), chat_id: $("#tg_chat").value.trim()},
+    monitors: readMons(),
+    unifi: {name: $("#u_name").value.trim(), url: $("#u_url").value.trim(), api_key: $("#u_key").value.trim(), all_sites: $("#u_all").checked, sites: [...chosenSites], self_hosted: !!$("#u_self").value},
+    tripwire: {ports: readPorts(), quarantine: $("#t_quar").checked, ignore: lines($("#t_ignore").value), exempt: lines($("#t_exempt").value),
+      flash_minutes: +$("#t_flash").value, cooldown_minutes: +$("#t_cool").value},
+    ssh_keys: readKeys(),
+    network: {mode, ip: $("#n_ip").value.trim(), netmask: $("#n_mask").value.trim(), gateway: $("#n_gw").value.trim(), dns: lines($("#n_dns").value)}
+  };
+  if (body.tripwire.quarantine && !S.tripwire.quarantine &&
+      !confirm("Turn auto-quarantine ON?\n\nAnything that touches a decoy gets blocked off the network in UniFi straight away. Make sure your own scanners are in Ignore first.")) return;
+  const b = $("#savebtn"), m = $("#savemsg"); b.disabled = true; m.className = "msg"; m.textContent = "Saving…";
+  let r;
+  try { r = await post("/api/settings", body); }
+  catch(e) { m.className = "msg bad"; m.textContent = "✗ " + e.message; b.disabled = false; return; }
+  let url = location.protocol + "//" + location.hostname + (r.port === 80 ? "" : ":" + r.port) + "/";
+  if (r.network_changed && r.mode === "static" && r.static_ip) url = "http://" + r.static_ip + (r.port === 80 ? "" : ":" + r.port) + "/";
+  if (r.network_changed) {
+    m.innerHTML = "Saved. The network is changing, so this page will drop. Find it at <b>" + esc(url) + "</b>" + (r.mode === "dhcp" ? " (or whatever address DHCP gives it: check UniFi for the hostname)" : "") + ".";
+    return;
+  }
+  m.textContent = "Saved. Restarting…";
+  for (let i = 0; i < 30; i++) {
+    await new Promise(res => setTimeout(res, 1000));
+    try { const h = await fetch(url + "healthz", {cache:"no-store"}); if (h.ok && i > 1) { location.href = url + "setup"; return; } } catch(e) {}
+  }
+  m.className = "msg bad"; m.textContent = "Saved, but it hasn't come back yet. Refresh in a moment.";
+};
+
+$("#p_btn").onclick = async () => {
+  const m = $("#p_msg");
+  if ($("#p_new").value !== $("#p_new2").value) { m.textContent = "The new passwords don't match."; return; }
+  try { await post("/api/password", {current: $("#p_cur").value, new: $("#p_new").value}); m.textContent = "✓ Changed."; ["#p_cur","#p_new","#p_new2"].forEach(s => $(s).value = ""); }
+  catch(e) { m.textContent = "✗ " + e.message; }
+};
+
+$("#frbtn").onclick = async () => {
+  const m = $("#frmsg");
+  if ($("#fr1").value !== $("#fr2").value) { m.textContent = "They don't match."; return; }
+  try { await post("/api/password", {new: $("#fr1").value}); location.reload(); }
+  catch(e) { m.textContent = "✗ " + e.message; }
+};
+$("#logoutbtn").onclick = logout;
+init().catch(e => showErr("Setup page hit a bug: " + e.message));
+</script>
+</body>
+</html>

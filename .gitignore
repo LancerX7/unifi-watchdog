@@ -1,0 +1,5 @@
+dist/
+*.exe
+config.json
+state.json
+tripwire.json

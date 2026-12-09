@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WatchDog</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='40' r='13' fill='%23e8a33d'/%3E%3Ccircle cx='15' cy='24' r='7' fill='%23e8a33d'/%3E%3Ccircle cx='26' cy='13' r='7' fill='%23e8a33d'/%3E%3Ccircle cx='38' cy='13' r='7' fill='%23e8a33d'/%3E%3Ccircle cx='49' cy='24' r='7' fill='%23e8a33d'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="wrap loginbox">
+  <header>
+    <svg class="logo" viewBox="0 0 64 64" aria-hidden="true">
+      <circle cx="32" cy="40" r="13" fill="var(--accent)"/><circle cx="15" cy="24" r="7" fill="var(--accent)"/>
+      <circle cx="26" cy="13" r="7" fill="var(--accent)"/><circle cx="38" cy="13" r="7" fill="var(--accent)"/><circle cx="49" cy="24" r="7" fill="var(--accent)"/>
+    </svg>
+    <div><h1>WatchDog</h1><div class="sub">Log in</div></div>
+  </header>
+  <section class="hero bad" id="hero">
+    <svg class="dog" viewBox="0 0 64 64" aria-hidden="true">
+      <path class="tail" d="M50 44 q10 -6 8 -16" stroke="var(--accent)" stroke-width="5" fill="none" stroke-linecap="round"/>
+      <ellipse cx="34" cy="46" rx="17" ry="11" fill="var(--accent)"/>
+      <circle cx="22" cy="28" r="12" fill="var(--accent)"/>
+      <path class="ear" d="M14 20 q-6 -10 2 -14 q6 4 6 12z" fill="var(--ink)" opacity=".75"/>
+      <ellipse cx="12" cy="31" rx="5" ry="4" fill="var(--accent)"/>
+      <circle cx="8.5" cy="30" r="2" fill="var(--ink)"/>
+      <circle cx="21" cy="25" r="2.2" fill="var(--ink)"/>
+      <rect x="22" y="54" width="5" height="8" rx="2" fill="var(--accent)"/><rect x="40" y="54" width="5" height="8" rx="2" fill="var(--accent)"/>
+    </svg>
+    <div><h2>Who's there?</h2><p>Friends know the password.</p></div>
+  </section>
+  <section class="card">
+    <div class="field wide">
+      <form id="f"><input type="password" id="pw" autocomplete="current-password" placeholder="Password" autofocus><button class="btn primary">Log in</button></form>
+      <div class="help" id="msg"></div>
+    </div>
+  </section>
+</div>
+<script src="/common.js"></script>
+<script>
+$("#f").onsubmit = async e => {
+  e.preventDefault();
+  $("#msg").textContent = "Sniffing…";
+  try {
+    await post("/api/login", {password: $("#pw").value});
+    $("#hero").className = "hero ok";
+    const next = new URLSearchParams(location.search).get("next");
+    location.href = next && next.startsWith("/") && !next.startsWith("//") ? next : "/";
+  } catch(err) { $("#msg").textContent = "✗ " + err.message; $("#pw").select(); }
+};
+</script>
+</body>
+</html>
